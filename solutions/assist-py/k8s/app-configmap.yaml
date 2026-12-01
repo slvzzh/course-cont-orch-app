@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  APP_OWNER: "karpov"
+  CACHE_TTL: "120"
+  REDIS_URL: "redis://redis-service:6379/0"
+  APP_PORT: "8032"
+  PORT: "8032"
+
+

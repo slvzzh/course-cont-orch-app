@@ -1,0 +1,78 @@
+% Замените поясняющий текст собственными результатами.
+% В шаблоне нет готового решения и обязательных внешних изображений.
+\reportelement{Введение}
+
+Развернуть приложение из ЛР №4 (FastAPI + PostgreSQL + Redis) в локальном кластере Kubernetes, используя стандартные ресурсы K8s вместо Docker Compose.~\ref{tab:parameters}
+
+\begin{table}[H]
+  \caption{Персональные параметры}\label{tab:parameters}
+  \centering
+  \begin{tabularx}{\textwidth}{|p{0.46\textwidth}|X|}
+    \hline
+    Параметр & Значение\\ \hline
+    Номер ИСУ & \StudentISU\\ \hline
+    Персональный порт (Postgres) & 5462\\ \hline
+    Персональный порт (APP\_PORT) & 8032\\ \hline
+    Персональный порт (Redis, REDIS\_PORT) & 6402\\ \hline
+
+    Секретный ключ & secret32karpov\\ \hline
+    Имя базы данных & karpov32\\ \hline
+    Персональный префикс & karpov\\ \hline
+    Окружение & linux/x86\_64\\ \hline
+  \end{tabularx}
+\end{table}
+
+Результат хранится в ветке \texttt{lab-\LabNumber} форка:
+\url{\RepositoryURL}. 
+
+\chapter{Подготовка манифестов}
+
+Подготавливаем манифесты, описывающие секреты, конфиги и секреты приложения, redis и postgresql, также pvc для postgresql  (рис. 1-10).
+app-configmap.yaml:
+\reportscreenshot{3.png}{app-configmap.yaml}{fig:proof1}
+app-deployment.yaml
+\reportscreenshot{4.png}{app-deployment.yaml}{fig:proof1}
+app-secret.yaml:
+\reportscreenshot{5.png}{app-secret.yaml}{fig:proof1}
+app-service.yaml:
+\reportscreenshot{6.png}{app-service.yaml}{fig:proof1}
+postgres-deployment.yaml:
+\reportscreenshot{8.png}{postgres-deployment.yaml}{fig:proof1}
+postgres-pvc.yaml:
+\reportscreenshot{9.png}{postgres-pvc.yaml}{fig:proof1}
+postgres-secret.yaml:
+\reportscreenshot{10.png}{postgres-secret.yaml}{fig:proof1}
+postgres-service.yaml:
+\reportscreenshot{11.png}{postgres-service.yaml}{fig:proof1}
+redis-deployment.yaml:
+\reportscreenshot{12.png}{redis-deployment.yaml}{fig:proof1}
+redis-service.yaml:
+\reportscreenshot{13.png}{redis-service.yaml}{fig:proof1}
+
+
+\chapter{Запуск и проверка кластера}
+Разворачиваем и проверяем работоспособность. 
+
+\reportscreenshot{14.png}{Проверка кластера}{fig:proof2}
+
+Как видно, поды все в состоянии running, в логах видно health выдает 200. Далее проверяем эндпоинты сервиса:
+\reportscreenshot{1.png}{Проверка эндпоинтов}{fig:proof2}
+Видно, что приложение работает корректно, кэш редиса работает, hostname теперь это имя Pod. Проверим настроенные пробы:
+
+\reportscreenshot{2.png}{Проверка проб}{fig:proof2}
+Пробы настроены, Readiness нужна для проверки работоспособности, но в случае непрохождения проверки сервис не пересылает трафик на Pod, как только проверка пройдет сервис сразу начнет пересылать трафик. Liveness же при не прохождении проверки перезапускает Pod.
+
+
+
+
+\reportelement{Заключение}
+В результате выполнения работы удалось составить манифесты и запустить контейнеры трех сервисов в кластере kubernetes.
+
+% Оставьте только использованные источники и цитируйте их в тексте.
+\begin{thebibliography}{9}
+  \bibitem{docker-docs}
+  Docker Documentation: документация Docker.
+  URL: \url{https://docs.docker.com/}
+  (дата обращения: 09.11.2026).
+\end{thebibliography}
+

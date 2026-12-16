@@ -59,7 +59,7 @@ def _meta() -> dict:
 @app.get("/")
 async def root():
     return {
-        "message": f"👋 Привет, {OWNER}!",
+        "message": f"👋 Привет, {OWNER}! Как дела?",
         "service": "personal-assistant",
         "version": "3.0",
         "endpoints": [

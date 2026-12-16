@@ -8,4 +8,5 @@ spec:
   ports:
     - port: 8032
       targetPort: 8032
+      nodePort: 30032
   type: NodePort

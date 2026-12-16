@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: app
 spec:
-  replicas: 1
+  replicas: 4
   selector:
     matchLabels:
       app: app
@@ -12,9 +12,16 @@ spec:
       labels:
         app: app
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: app
       containers:
         - name: app
-          image: assist-py-app:latest
+          image: ghcr.io/slvzzh/course-cont-orch-app:sha-29f3187
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8032

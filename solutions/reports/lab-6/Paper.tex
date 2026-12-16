@@ -1,0 +1,115 @@
+% Замените поясняющий текст собственными результатами.
+% В шаблоне нет готового решения и обязательных внешних изображений.
+\reportelement{Введение}
+
+Цель работы:\\
+1. Собрать кластер k3s из двух машин в одной сети.\\
+2. Настроить в GitHub Actions сборку образа и публикацию в GHCR.\\
+3. Развернуть приложение из ЛР №5 так, чтобы поды были на обоих узлах.\\
+4. Обновить приложение и посмотреть, как проходит rolling update.~\ref{tab:parameters}
+
+\begin{table}[H]
+  \caption{Персональные параметры}\label{tab:parameters}
+  \centering
+  \begin{tabularx}{\textwidth}{|p{0.46\textwidth}|X|}
+    \hline
+    Параметр & Значение\\ \hline
+    Номер ИСУ & \StudentISU\\ \hline
+    Персональный порт (Postgres) & 5462\\ \hline
+    Персональный порт (APP\_PORT) & 8032\\ \hline
+    Персональный порт (Redis, REDIS\_PORT) & 6402\\ \hline
+    NodePort приложения & 30032\\ \hline
+    Секретный ключ & secret32karpov\\ \hline
+    Имя базы данных & karpov32\\ \hline
+    Персональный префикс & karpov\\ \hline
+    Окружение & linux/x86\_64\\ \hline
+  \end{tabularx}
+\end{table}
+
+Результат хранится в ветке \texttt{lab-\LabNumber} форка:
+\url{\RepositoryURL}. 
+
+\chapter{Кластер из двух узлов}
+
+Подготавливаем кластер из 2х узлов. Для этого были запущены 2 виртуальные машины с bridge интерфейсом для связи. После запуска пингуем воркера на master:
+
+\reportscreenshot{2mast.png}{Пинг воркера}{fig:proof1}
+И мастера на worker:
+\reportscreenshot{1work.png}{Пинг мастера}{fig:proof2}
+IP мастера: 192.168.0.104, воркера: 192.168.0.106
+
+Потом устанавливаем k3s сервер на мастере, подключаем worker и проверяем ноды:
+\reportscreenshot{3k3s.png}{Установка k3s}{fig:proof3}
+
+Оба узла у нас Ready.
+Далее помечаем узлы метками:
+\reportscreenshot{4labels.png}{Метки}{fig:proof4}
+PostgreSQL нужно привязывать к тому же узлу что и PVC так как local-path создает PersistentVolume как локальный каталог на том узле, где был запущен под. Если планировщик выберет другой узел для пода, данные будут лежать на другом узле и данные не смогут смонтироваться. 
+
+\chapter{CI в GitHub Actions}
+
+Коммитим файл ci.yml и пушим, запуская пайплайн:
+\reportscreenshot{5ci.png}{Пайплайн}{fig:proof4}
+
+
+Дожидаемся завершения пайплайна:
+\reportscreenshot{6pipeline.png}{Завершение}{fig:proof4}
+
+Сделав образ публичным проверяем что он скачивается без авторизации:
+\reportscreenshot{7pull.png}{Образ с реестра}{fig:proof4}
+
+
+\chapter{Развёртывание на двух узлах}
+Добавляем topologySpreadConstraints для того чтобы поды разъехались по узлам, также выставляем образ уже из ghcr:
+\reportscreenshot{8top.png}{topologyConstraints}{fig:proof4}
+В postgres-deployment закрепляем бд за мастером:
+\reportscreenshot{9posdep.png}{БД}{fig:proof4}
+В app-service задаем NodePort:
+\reportscreenshot{10serv.png}{NodePort}{fig:proof4}
+
+Далее на мастере применяем манифесты и спустя несколько секунд поды Ready:
+\reportscreenshot{11apply.png}{Apply}{fig:proof4}
+Также видно что экземпляры располагаются на разных нодах.
+Проверяем доступ с обеих машин:
+\reportscreenshot{12curl.png}{Curl}{fig:proof4}
+
+Обращаться можно к ip любой ноды, весь трафик все равно будет направляться на живой под, даже если на текущем ноде не запущен под.
+
+Далее демонстрируем балансировку, направляем 10 запросов и смотрим какие хостнеймы ответили:
+\reportscreenshot{13hostname.png}{Curl}{fig:proof4}
+
+Проверим кэш и БД, проверим что заметки читаются с другого IP:
+\reportscreenshot{14check.png}{Check DB}{fig:proof4}
+
+\chapter{Простой CD: обновление приложения}
+Изменим приветствие:
+\reportscreenshot{15change.png}{Изменение}{fig:proof4}
+
+После прохождения пайплайна обновляем:
+\reportscreenshot{16ch.png}{Обновление}{fig:proof4}
+Видим что сообщение поменялось. После этого откатываемся назад:
+\reportscreenshot{17un.png}{Откат}{fig:proof4}
+
+В манифесте лучше использовать SHA тэг, так как latest является плавающим тегом и может привести к нестабильности если была выкачена версия с багами
+
+Останавливаем worker и смотрим что поменялось:
+\reportscreenshot{18.png}{Остановка воркера}{fig:proof4}
+Как можно заметить, поды принадлежавшие воркеру перешли в состояние Terminated, также появились новые, но они застряли в Pending из-за topologySpreadConstraints, так как разница в числе подов приложения между узлами должна быть <= maxSkew. Поэтому новые поды приложения не могли определиться в ноду.  
+
+\chapter{Финальный артефакт}
+Финальный артефакт работы:
+\reportscreenshot{19final.png}{Артефакт}{fig:proof4}
+
+
+
+\reportelement{Заключение}
+В результате выполнения работы удалось запустить контейнеры трех сервисов в кластере k3s с 4 репликами приложения на двух виртуальных машинах.
+
+% Оставьте только использованные источники и цитируйте их в тексте.
+\begin{thebibliography}{9}
+  \bibitem{docker-docs}
+  Docker Documentation: документация Docker.
+  URL: \url{https://docs.docker.com/}
+  (дата обращения: 09.11.2026).
+\end{thebibliography}
+
